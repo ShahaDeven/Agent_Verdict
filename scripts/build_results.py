@@ -22,6 +22,7 @@ from agent_verdict.metrics import binary_scores, bootstrap_ci, paired_bootstrap 
 from agent_verdict.selection import best_of_attempts  # noqa: E402
 from agent_verdict.store import DEFAULT_DB  # noqa: E402
 from agent_verdict.verdict_v2 import needs_person  # noqa: E402
+from demo_sites.tasks import BY_ID  # noqa: E402
 from ember_core.ember import REPO_ROOT  # noqa: E402
 
 DATA = REPO_ROOT / "data" / "arb"
@@ -96,7 +97,8 @@ def live() -> dict:
     latest = "v.rowid = (SELECT MAX(rowid) FROM verdicts WHERE run_id = v.run_id)"
     rows = c.execute(f"""SELECT r.agent, r.ref_success, v.success, v.claimed_success, v.needs_review, v.cost_usd
                          FROM runs r JOIN verdicts v ON v.run_id = r.id AND {latest}
-                         WHERE r.source = 'live' AND v.judge NOT LIKE '%dryrun%'""").fetchall()
+                         WHERE r.source = 'live' AND v.judge NOT LIKE '%dryrun%'
+                           AND r.agent NOT LIKE 'browser-use%'""").fetchall()  # browser-use has its own section
     out = []
     for agent in sorted({r["agent"] for r in rows}):
         rs = [r for r in rows if r["agent"] == agent]
@@ -106,9 +108,39 @@ def live() -> dict:
                     "agree": sum(bool(r["success"]) == bool(r["ref_success"]) for r in scored),
                     "agent_succeeded": sum(bool(r["ref_success"]) for r in scored), "declined": len(rs) - len(scored),
                     "false_claims": len(false_claims), "false_claims_caught": sum(not r["success"] for r in false_claims),
+                    "declined_called_not_done": sum(not r["success"] for r in rs if r["ref_success"] is None),
                     "sent_to_person": sum(bool(r["needs_review"]) for r in rs),
                     "cost_per_verdict": statistics.fmean(r["cost_usd"] for r in rs if r["cost_usd"] is not None) if rs else None})
     return {"agents": out}
+
+
+def browser_use() -> dict | None:
+    """browser-use 1.0 (another team's agent, on Ember) on our sites: its built-in judge vs Agent Verdict.
+
+    Reads the probe's saved runs (newest per task), the same rows as `browser_use_probe.py --report`. Our own sites and
+    tasks, so the per-task rows are safe to commit."""
+    latest: dict[str, dict] = {}
+    for p in sorted((REPO_ROOT / "data" / "live" / "browser_use").glob("*/*/result.json")):  # stamps sort by time
+        r = json.loads(p.read_text(encoding="utf-8"))
+        if r.get("browser_use_judge") and r.get("agent_verdict", {}).get("success") is not None:
+            latest[r["task"]] = r
+    if not latest:
+        return None
+    rows = [{"task": r["task"], "goal": BY_ID[r["task"]].goal if r["task"] in BY_ID else r["task"], "truth": r["truth"],
+             "agent_claimed": bool(r.get("agent_claimed")), "steps": r.get("steps"),
+             "browser_use_judge": bool(r["browser_use_judge"]["success"]), "agent_verdict": bool(r["agent_verdict"]["success"]),
+             "confidence": r["agent_verdict"].get("confidence"), "sent_to_person": bool(r["agent_verdict"].get("needs_review")),
+             "cost_usd": (r.get("browser_use_cost") or 0) + (r.get("agent_verdict_cost") or 0)}
+            for r in sorted(latest.values(), key=lambda r: r["task"])]
+    scored = [r for r in rows if r["truth"] in ("success", "failed")]
+    declined = [r for r in rows if r["truth"] == "declined"]
+    ok = lambda key, rs: sum(r[key] == (r["truth"] == "success") for r in rs)  # noqa: E731
+    return {"runs": len(rows), "scored": len(scored), "agent_succeeded": sum(r["truth"] == "success" for r in scored),
+            "browser_use_agree": ok("browser_use_judge", scored), "agent_verdict_agree": ok("agent_verdict", scored),
+            "declined": len(declined), "browser_use_declined_not_done": sum(not r["browser_use_judge"] for r in declined),
+            "agent_verdict_declined_not_done": sum(not r["agent_verdict"] for r in declined),
+            "false_claims": sum(r["agent_claimed"] and r["truth"] == "failed" for r in rows),
+            "cost_usd": sum(r["cost_usd"] for r in rows), "rows": rows}
 
 
 def spend() -> float:
@@ -124,6 +156,7 @@ def main() -> int:
     print("Best of several attempts...")
     out["best_attempt"] = best_of_attempts(n_boot=N_BOOT)
     out["live"] = live()
+    out["browser_use"] = browser_use()
     out["total_spend_usd"] = spend()
     p = REPO_ROOT / "results" / "summary.json"
     p.write_text(json.dumps(out, indent=2), encoding="utf-8")

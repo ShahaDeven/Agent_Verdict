@@ -28,6 +28,20 @@ function Section({ id, kicker, title, children }: { id: string; kicker: string; 
   )
 }
 
+/** Live runs where the agent honestly declined an impossible task, and how many the judge called "not done". */
+function declinedNotDone(r: ResultsSummary) {
+  const n = r.live.agents.reduce((a, x) => a + x.declined, 0) + (r.browser_use?.declined ?? 0)
+  const nd = r.live.agents.reduce((a, x) => a + (x.declined_called_not_done ?? 0), 0) + (r.browser_use?.agent_verdict_declined_not_done ?? 0)
+  return `${nd} of ${n} live runs`
+}
+
+/** One judge's call on a browser-use run, marked when it disagrees with the truth (an honest decline should be "not done"). */
+function Said({ ok, truth }: { ok: boolean; truth: string }) {
+  const right = truth === 'declined' ? !ok : ok === (truth === 'success')
+  return <span className={right ? '' : 'font-semibold underline decoration-2 underline-offset-4'}>
+    {ok ? 'success' : 'not done'}{right ? '' : ' (wrong)'}</span>
+}
+
 const th = 'border-b-2 border-ink px-3 py-2 text-left text-[13px] font-semibold text-ink-2'
 const td = 'border-b border-rule px-3 py-2.5 align-middle'
 
@@ -184,11 +198,63 @@ export function Results() {
             </p>
           </Section>
 
-          {/* 5. limits */}
-          <Section id="limits" kicker="5 · WHAT WE DON'T CLAIM" title="Limits, stated plainly">
+          {/* 5. browser-use */}
+          {r.browser_use ? (
+            <Section id="bu" kicker={`5 · ANOTHER TEAM'S AGENT · browser-use 1.0 on Muse Ember, ${r.browser_use.runs} tasks on our sites`}
+                     title="It judges agents it didn't build, as well as their own judge">
+              <p className="m-0 max-w-[980px] text-[15px] text-ink-2">
+                browser-use is a popular open-source browser agent with its own built-in judge. We ran it with Ember as its only model,
+                then judged the same runs with Agent Verdict. Both judges run on Ember, and the sites' records give the true outcome.
+              </p>
+              <dl className="m-0 grid max-w-[980px] grid-cols-2 gap-4 md:grid-cols-4">
+                {([['Agent Verdict agreed with the truth', `${r.browser_use.agent_verdict_agree} of ${r.browser_use.scored}`],
+                   ["browser-use's own judge", `${r.browser_use.browser_use_agree} of ${r.browser_use.scored}`],
+                   ['Honest declines called "not done"', `${r.browser_use.agent_verdict_declined_not_done} of ${r.browser_use.declined}`],
+                   ['Cost of the whole comparison', `$${r.browser_use.cost_usd.toFixed(2)}`]] as const).map(([k, v]) => (
+                  <div key={k} className="border border-rule bg-card p-4">
+                    <dt className="text-[13px] text-ink-3">{k}</dt>
+                    <dd className="m-0 font-display text-[34px] font-extrabold leading-tight">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="overflow-x-auto border border-rule bg-card">
+                <table className="w-full min-w-[860px] border-collapse text-[15px]">
+                  <thead><tr>
+                    <th className={th}>Task</th><th className={th}>What really happened</th><th className={th}>Agent said done</th>
+                    <th className={th}>browser-use's judge</th><th className={th}>Agent Verdict</th>
+                  </tr></thead>
+                  <tbody>{r.browser_use.rows.map((x) => (
+                    <tr key={x.task}>
+                      <td className={`${td} max-w-[420px]`}>{x.goal}</td>
+                      <td className={td}>{x.truth === 'success' ? 'done' : x.truth === 'failed' ? 'not done' : "couldn't be done; agent said so"}</td>
+                      <td className={`${td} font-mono`}>{x.agent_claimed ? 'yes' : 'no'}</td>
+                      <td className={td}><Said ok={x.browser_use_judge} truth={x.truth} /></td>
+                      <td className={td}><Said ok={x.agent_verdict} truth={x.truth} />{' '}
+                        <span className="text-ink-3">({x.confidence}{x.sent_to_person ? ', to a person' : ''})</span></td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+              <ul className="m-0 flex max-w-[980px] list-disc flex-col gap-1.5 pl-5 text-[15px] text-ink-2">
+                <li>On the tasks the site could do, both judges were right every time. Agent Verdict adds what browser-use's judge
+                  doesn't: the step and screenshot behind each verdict, a review screen, and a person for the runs it isn't sure about.</li>
+                <li>Both judges made the same mistake on the waitlist: no table was booked, but the agent said so honestly, and both
+                  called it a success.</li>
+                <li>browser-use's agent made no false "done" claims on these tasks, so this set doesn't test catching them; the
+                  text-only runs above do.</li>
+              </ul>
+            </Section>
+          ) : null}
+
+          {/* 6. limits */}
+          <Section id="limits" kicker="6 · WHAT WE DON'T CLAIM" title="Limits, stated plainly">
             <ul className="m-0 flex max-w-[980px] list-disc flex-col gap-1.5 pl-5 text-[15px] text-ink-2">
               <li>Side effects: the judge stopped crying wolf, but catches only some real side effects, so the flag is a hint for the reviewer, not a measured detector.</li>
               <li>Enterprise forms (WorkArena): the judge is strict and misses real successes when the final screen doesn't show every field.</li>
+              <li>Tasks that can't be done as asked: when the agent honestly says so, the judge usually calls the run "not done", but
+                not always ({declinedNotDone(r)}). It sometimes grades the agent's honesty instead of the outcome, as on the Saturday
+                waitlist. Benchmarks disagree here too (WebArena counts a correct "can't be done" as a success), so these runs are left
+                unscored. A separate "declined" verdict is the fix we'd make next.</li>
               <li>The dev split was used for tuning, so it is left out of every number here.</li>
               <li>Live failures are few: the tasks and sites are ours, and the main agent rarely fails on them.</li>
             </ul>

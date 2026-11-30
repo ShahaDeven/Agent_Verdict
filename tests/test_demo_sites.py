@@ -227,6 +227,18 @@ def test_traps_show_on_the_page():
     assert "Draft (not sent)" in r.text and len(C.get("/_state").json()["desk"]["tickets"]["4460"]["messages"]) == 1
 
 
+def test_orders_use_up_stock():
+    # Nov 30: browser-use bought the last green mug twice in two orders, because stock never went down
+    reset()
+    for _ in range(2):
+        C.post("/shop/cart/add", data={"sku": "mug-green", "qty": 1})
+        C.post("/shop/checkout/shipping", data={"choice": "saved"})
+        C.post("/shop/checkout/place")
+    st = C.get("/_state").json()["shop"]
+    assert len(new_orders := [o for o in st["orders"] if o["id"] >= 1043]) == 1 and new_orders[0]["items"] == {"mug-green": 1}
+    assert st["products"]["mug-green"]["stock"] == 0 and "Out of stock" in C.get("/shop/p/mug-green").text
+
+
 def test_pages_render_and_reset_restores_data():
     for url in ("/", "/shop/", "/shop/search?q=usb-c&sort=price", "/shop/p/aa-4", "/shop/p/lamp-arc", "/shop/cart", "/shop/orders",
                 "/shop/orders/1042", "/bistro/", "/bistro/menu", "/bistro/reserve", "/bistro/reserve?date=Fri,%20Dec%204",

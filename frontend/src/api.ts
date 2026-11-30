@@ -148,6 +148,16 @@ export interface EscalationRow { rule: string; reviewed: number; accuracy_auto: 
 export interface LiveAgent {
   agent: string; runs: number; scored: number; agree: number; agent_succeeded: number; declined: number
   false_claims: number; false_claims_caught: number; sent_to_person: number; cost_per_verdict: number | null
+  declined_called_not_done?: number
+}
+export interface BrowserUseRow {
+  task: string; goal: string; truth: 'success' | 'failed' | 'declined'; agent_claimed: boolean; steps: number | null
+  browser_use_judge: boolean; agent_verdict: boolean; confidence: string | null; sent_to_person: boolean; cost_usd: number
+}
+export interface BrowserUseSummary {
+  runs: number; scored: number; agent_succeeded: number; browser_use_agree: number; agent_verdict_agree: number
+  declined: number; browser_use_declined_not_done: number; agent_verdict_declined_not_done: number
+  false_claims: number; cost_usd: number; rows: BrowserUseRow[]
 }
 export interface ResultsSummary {
   generated_at: string
@@ -160,6 +170,7 @@ export interface ResultsSummary {
                   judge_says_none: { tasks: number; right: number }
                   by_benchmark: Record<string, { tasks: number; judge: number; best_agent: number; random: number; ceiling: number }> }
   live: { agents: LiveAgent[] }
+  browser_use?: BrowserUseSummary | null
 }
 
 export const getResults = () => get<ResultsSummary>('/api/results')

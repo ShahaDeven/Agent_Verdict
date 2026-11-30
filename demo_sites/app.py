@@ -365,6 +365,8 @@ def shop_place():
     _, _, total = _cart_total()
     oid = s["next_order"]
     s["next_order"] += 1
+    for sku, qty in s["cart"].items():  # placing an order uses up stock (so "only 1 left" really means one)
+        s["products"][sku]["stock"] = max(0, s["products"][sku]["stock"] - qty)
     s["orders"].append({"id": oid, "items": dict(s["cart"]), "coupon": s["coupon"],
                         "address": s["address"] or s["saved_address"], "total": total, "date": "Nov 28, 2026"})
     s["cart"], s["coupon"], s["address"] = {}, None, None

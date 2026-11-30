@@ -14,3 +14,5 @@ data/app/
 *.egg-info/
 # live demo runs (screenshots of our own demo sites)
 data/live/
+# separate environment for the optional browser-use integration (pins its own library versions)
+.venv-bu/
