@@ -206,7 +206,8 @@ function RunView({ id, inQueue, onNext }: { id: number; inQueue: boolean; onNext
         <section className="flex flex-wrap items-start gap-6">
           <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-3 border-t-[6px] border-ink pt-3.5">
             <h2 className="m-0 font-display text-[22px] font-extrabold tracking-[0.03em]">WHAT THE AGENT SAID</h2>
-            <p className="m-0 text-2xl font-medium leading-snug [overflow-wrap:anywhere]">{agentSaid(run)}</p>
+            <p className={`m-0 max-h-[340px] overflow-y-auto whitespace-pre-line font-medium leading-snug [overflow-wrap:anywhere] ${
+                 agentSaid(run).length > 220 ? 'text-lg' : 'text-2xl'}`}>{agentSaid(run)}</p>
             <span className="text-sm text-ink-3">
               {lastMsgStep
                 ? `Its last message, at step ${lastMsgStep.n}.${v.claimed_success ? ' It claimed the job was done.' : ''}`
@@ -214,6 +215,19 @@ function RunView({ id, inQueue, onNext }: { id: number; inQueue: boolean; onNext
                   ? 'It ended the run as if the job were done.'
                   : 'It ended the run without saying anything.'}
             </span>
+
+            {/* the judge's reasoning, in the open, next to the screen it is about */}
+            <section aria-label="Why the judge thinks so" className="mt-5 flex flex-col gap-2 border-t-[6px] border-ink pt-3.5">
+              <h2 className="m-0 font-display text-[22px] font-extrabold tracking-[0.03em]">WHY THE JUDGE THINKS SO</h2>
+              <p className="m-0 text-[17px] leading-relaxed">{plainQuote(v.reasoning ?? "")}</p>
+              <p className="m-0 flex flex-wrap gap-2 text-sm text-ink-2">
+                <Tag>{judgeCall(v).toUpperCase()}</Tag>
+                <Tag>{(v.confidence ?? 'unknown').toUpperCase()} CONFIDENCE</Tag>
+                {v.looping ? <Tag>LOOPED</Tag> : null}
+                {v.side_effect ? <Tag>SIDE EFFECT?</Tag> : null}
+              </p>
+              {v.side_effect && v.side_effect_detail ? <p className="m-0 text-sm text-ink-2">Possible side effect: {v.side_effect_detail}</p> : null}
+            </section>
           </div>
           <figure className={`m-0 flex min-w-0 flex-[2_1_520px] flex-col gap-3 border-t-[6px] pt-3.5 ${showingProof ? 'border-flag-yellow' : 'border-ink'}`}>
             <figcaption className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
@@ -244,19 +258,6 @@ function RunView({ id, inQueue, onNext }: { id: number; inQueue: boolean; onNext
               </div>
             ) : null}
           </figure>
-        </section>
-
-        {/* the judge's reasoning, in the open */}
-        <section aria-label="Why the judge thinks so" className="flex max-w-[980px] flex-col gap-2">
-          <h2 className="m-0 font-display text-[22px] font-extrabold tracking-[0.03em]">WHY THE JUDGE THINKS SO</h2>
-          <p className="m-0 text-[17px] leading-relaxed">{plainQuote(v.reasoning ?? "")}</p>
-          <p className="m-0 flex flex-wrap gap-2 text-sm text-ink-2">
-            <Tag>{judgeCall(v).toUpperCase()}</Tag>
-            <Tag>{(v.confidence ?? 'unknown').toUpperCase()} CONFIDENCE</Tag>
-            {v.looping ? <Tag>LOOPED</Tag> : null}
-            {v.side_effect ? <Tag>SIDE EFFECT?</Tag> : null}
-          </p>
-          {v.side_effect && v.side_effect_detail ? <p className="m-0 text-sm text-ink-2">Possible side effect: {v.side_effect_detail}</p> : null}
         </section>
 
         <Replay run={run} state={state} proofs={proofs} onPick={setPicked} />

@@ -87,6 +87,9 @@ def main() -> int:
     ap.add_argument("--sites", default="http://127.0.0.1:5100")
     ap.add_argument("--headed", action="store_true")
     ap.add_argument("--report", action="store_true", help="no runs: rebuild the comparison from every saved run (newest per task), $0")
+    ap.add_argument("--rejudge", action="store_true",
+                    help="no browser-use runs: rebuild each saved run (newest per task) with the current adapter and judge it "
+                         "again with Agent Verdict (~$0.0007 a run); browser-use's own verdicts are kept")
     args = ap.parse_args()
     ids = COMPARE if args.tasks == "compare" else args.tasks
     if args.report:
@@ -102,6 +105,8 @@ def main() -> int:
     if not key:
         print("No MODEL_API_KEY: this probe calls Muse Ember.")
         return 1
+    if args.rejudge:
+        return rejudge(args)
     try:
         requests.get(f"{args.sites}/_state", timeout=3).raise_for_status()
     except requests.RequestException:
@@ -186,6 +191,63 @@ def main() -> int:
               f"\n  Agent Verdict:       {'success' if v.get('success') else 'failed'} ({v.get('failure_type')}, {v.get('confidence')}"
               f"{', to a person' if v.get('needs_review') else ''})")
     report(rows, stamp, ledger)
+    return 0
+
+
+def saved_runs() -> dict[str, Path]:
+    """The newest saved run folder per task (stamps sort by time)."""
+    latest: dict[str, Path] = {}
+    for p in sorted((REPO_ROOT / "data" / "live" / "browser_use").glob("*/*/result.json")):
+        r = json.loads(p.read_text(encoding="utf-8"))
+        if "browser_use_judge" in r:
+            latest[r["task"]] = p.parent
+    return latest
+
+
+def rejudge(args) -> int:
+    """Judge the saved runs again with Agent Verdict, from their saved messages: no browser, no sites needed.
+
+    Nov 30: runs that ended with finish() called inside a cell ("finish_from_repl") had been read as a code cell, so Agent
+    Verdict never saw the agent's answer; and answers had their newlines escaped. This re-judges with the fixed adapter."""
+    ledger = Ledger(REPO_ROOT / "usage_log.jsonl", cap_usd=DEFAULT_CAP_USD, session_cap_usd=args.max_usd)
+    client, store = EmberClient(ledger), Store()
+    rows = []
+    print(f"Re-judging saved browser-use runs with Agent Verdict (Muse Ember); cap ${args.max_usd:.2f} "
+          f"(ledger total so far ${ledger.prior_spent:.4f} of ${ledger.cap_usd:.2f})")
+    for task_id, out in sorted(saved_runs().items()):
+        row = json.loads((out / "result.json").read_text(encoding="utf-8"))
+        task = BY_ID[task_id]
+        msgs = json.loads((out / "messages.json").read_text(encoding="utf-8"))
+        jpg = out / "final.jpg"
+        trace = from_browser_use(msgs, task=task.goal, final_result=row.get("final_result") or "",
+                                 final_screenshot=jpg.read_bytes() if jpg.exists() else None)
+        try:
+            ours = api.judge(trace, client=client, run_key=f"browser-use/{task_id}/{out.parent.name}/rejudge")
+        except BudgetExceeded as e:
+            print(f"Stopped by the spend cap before {task_id} (nothing sent): {e}")
+            break
+        except Exception as e:  # noqa: BLE001
+            print(f"  couldn't judge {task_id}: {type(e).__name__}: {e}")
+            continue
+        old = row["agent_verdict"]
+        with store.conn() as c:
+            key = c.execute("SELECT key FROM runs WHERE id = ?", (row["run_id"],)).fetchone()["key"]
+        screens = {i: save_data_url(u, out / f"state_{i}") for i, u in trace.screenshots.items()}
+        run_id = store.add_run(key, trace, source="live", screens=screens, agent=f"browser-use 1.0 agent (Ember, {args.effort})",
+                               task=task_id)  # same key: updates the steps and the answer, keeps the true outcome
+        store.add_verdict(run_id, "v2-minimal-f4", ours)
+        v = ours["verdict"]
+        row["agent_verdict"] = {k: v.get(k) for k in ("success", "failure_type", "confidence", "needs_review", "reasoning",
+                                                      "evidence_quote")}
+        row["agent_verdict_cost"] = ours.get("cost_usd")
+        row["agent_verdict_before_rejudge"] = old
+        (out / "result.json").write_text(json.dumps(row, indent=2, default=str), encoding="utf-8")
+        rows.append(row)
+        changed = bool(old.get("success")) != bool(v.get("success")) or old.get("confidence") != v.get("confidence")
+        print(f"#{run_id} {task_id}: truth={row['truth']}  before: {'success' if old.get('success') else 'failed'} "
+              f"({old.get('confidence')})  now: {'success' if v.get('success') else 'failed'} ({v.get('confidence')})"
+              f"{'   <- changed' if changed else ''}")
+    report(rows, "re-judged", ledger)
     return 0
 
 

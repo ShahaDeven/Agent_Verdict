@@ -36,7 +36,7 @@ Built solo for the Meta Muse Ember Hackathon (Nov 23 to Dec 2, 2026). Every mode
 
 ## Setup
 
-You need Python 3.10+ and Node 18+. A Meta Model API key is optional: without one, the demo plays back recorded runs. Commands are shown for Windows PowerShell; on macOS and Linux, use `source .venv/bin/activate` and forward slashes.
+You need Python 3.10+ and Node 20.19+ (or 22.12+; the frontend build tool needs it). A Meta Model API key is optional: without one, the demo plays back recorded runs. Commands are shown for Windows PowerShell; on macOS and Linux, use `source .venv/bin/activate` and forward slashes.
 
 ```powershell
 git clone https://github.com/ShahaDeven/Agent_Verdict.git
@@ -62,7 +62,7 @@ agent-verdict demo            # live agent if you have a key (about $0.01); with
 
 Either command starts the app and opens the home page in your browser.
 
-- **Without an API key,** you get a **replay**: 59 real runs of our Ember agent on the demo sites, with all 496 screenshots and Muse Ember's real verdicts, shipped in `demo_replay/`. Most are there from the start. Eight more arrive one by one on the **Live** page, each shown as judging and then given its verdict, including two false "done" claims the judge catches. Browse the review queue, open any run and make the call yourself. No key, no cost.
+- **Without an API key,** you get a **replay**: 72 real runs on the demo sites (59 by our Ember agent, 13 by browser-use on Ember), with all 519 screenshots and Muse Ember's real verdicts, shipped in `demo_replay/`. Most are there from the start. Ten more arrive one by one on the **Live** page, each shown as judging and then given its verdict, including two false "done" claims the judge catches. Browse the review queue, open any run and make the call yourself. No key, no cost.
 - **With a key in `.env`,** the Ember agent does three new tasks live on the demo websites, for about $0.01.
 
 Everything keeps running until you press Ctrl+C.
@@ -150,7 +150,7 @@ agent-verdict seed-arb                 # load the judged runs into the review qu
 python scripts\build_results.py        # the numbers behind the Results page, $0
 ```
 
-Run the tests with `python -m pytest tests -q`. They use a mock Ember and cost nothing.
+Run the tests with `python -m pip install -e ".[dev]"`, then `python -m pytest tests -q`. They use a mock Ember and cost nothing.
 
 ## What's in the app
 
@@ -264,7 +264,7 @@ agent run ─► trace (goal, steps, screenshots) ─► Verdict v2 on Muse Embe
 | `agent_verdict/` | The judge (`verdict_v2.py`), trace formats, the Python API and command, the store and server, best-attempt selection, the web agent, the browser-use adapter (`browser_use_adapter.py`) |
 | `demo_sites/` | The three demo websites and the 44 tasks with their checkers |
 | `frontend/` | The review app |
-| `demo_replay/` | 59 recorded live runs with screenshots and Ember's verdicts, for the demo without a key (our own data) |
+| `demo_replay/` | 72 recorded live runs with screenshots and Ember's verdicts, for the demo without a key (our own data) |
 | `scripts/` | The evaluation, live-demo and results scripts |
 | `results/` | Reports from every run: summaries only, never per-run benchmark labels |
 | `tests/` | The tests, with a mock Ember (no API calls) |
@@ -272,3 +272,7 @@ agent run ─► trace (goal, steps, screenshots) ─► Verdict v2 on Muse Embe
 ## Data
 
 [AgentRewardBench](https://huggingface.co/datasets/McGill-NLP/agent-reward-bench) (Lù et al., 2025, [arXiv 2504.08942](https://arxiv.org/abs/2504.08942)) has 1,302 web-agent runs with expert labels. 1,290 of them have a majority label, split into 193 dev runs and 1,097 test runs. No license is stated for the dataset. So it is downloaded locally, used only to evaluate judges (its intended purpose), and never committed: the review queue, the cached verdicts and the per-run reports stay on your machine.
+
+## License
+
+The code is under the [MIT License](LICENSE). The AgentRewardBench data is not part of this repository and is not covered by it.

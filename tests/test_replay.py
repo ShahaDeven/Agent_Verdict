@@ -6,7 +6,9 @@ from agent_verdict.store import Store
 
 def test_bundle_plays_back_into_a_fresh_store(tmp_path):
     runs = load_bundle()
-    assert len(runs) >= 50 and sum(r["stream_order"] is not None for r in runs) == 8
+    streamed = sorted(r["stream_order"] for r in runs if r["stream_order"] is not None)
+    assert len(runs) >= 50 and streamed == list(range(len(streamed))) and len(streamed) >= 8  # each arrives once, in order
+    assert sum(r["agent"].startswith("browser-use") for r in runs) >= 13                      # another team's agent is in it
     store = Store(tmp_path / "replay.db")
     n = play(store, judging_s=0, gap_s=0, log=lambda m: None)
     assert n == len(runs)

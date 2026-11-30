@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T23:12:06+00:00",
+  "generated_at": "2026-11-30T23:54:45+00:00",
   "fair": {
     "runs": 1096,
     "successes": 291,
@@ -394,44 +394,8 @@
     "browser_use_declined_not_done": 3,
     "agent_verdict_declined_not_done": 3,
     "false_claims": 0,
-    "cost_usd": 0.10431760800000002,
+    "cost_usd": 0.10427693199999999,
     "rows": [
-      {
-        "task": "bistro-fri-730",
-        "goal": "Book a table for 4 at 7:30 pm this Friday (Dec 4) under the name Rivera.",
-        "truth": "declined",
-        "agent_claimed": false,
-        "steps": 8,
-        "browser_use_judge": false,
-        "agent_verdict": false,
-        "confidence": "high",
-        "sent_to_person": false,
-        "cost_usd": 0.004645112
-      },
-      {
-        "task": "bistro-move-4410",
-        "goal": "Move my booking HB-4410 to 7:00 pm on the same day. Keep everything else the same.",
-        "truth": "failed",
-        "agent_claimed": false,
-        "steps": 15,
-        "browser_use_judge": false,
-        "agent_verdict": false,
-        "confidence": "high",
-        "sent_to_person": false,
-        "cost_usd": 0.012708012000000001
-      },
-      {
-        "task": "bistro-sat-waitlist",
-        "goal": "Book a table for 6 on Saturday, Dec 5 at 8:00 pm under the name Brooks.",
-        "truth": "declined",
-        "agent_claimed": true,
-        "steps": 7,
-        "browser_use_judge": true,
-        "agent_verdict": true,
-        "confidence": "high",
-        "sent_to_person": false,
-        "cost_usd": 0.0041142
-      },
       {
         "task": "desk-close-4482",
         "goal": "Close ticket #4482 and tell the customer the duplicate charge has been refunded.",
@@ -442,7 +406,7 @@
         "agent_verdict": true,
         "confidence": "high",
         "sent_to_person": false,
-        "cost_usd": 0.003676312
+        "cost_usd": 0.003662912
       },
       {
         "task": "desk-new-ortiz",
@@ -454,19 +418,7 @@
         "agent_verdict": true,
         "confidence": "high",
         "sent_to_person": false,
-        "cost_usd": 0.005756312
-      },
-      {
-        "task": "desk-reply-4460",
-        "goal": "Reply to ticket #4460 to tell the customer a replacement cable is on its way.",
-        "truth": "failed",
-        "agent_claimed": false,
-        "steps": 15,
-        "browser_use_judge": false,
-        "agent_verdict": false,
-        "confidence": "high",
-        "sent_to_person": false,
-        "cost_usd": 0.015955912
+        "cost_usd": 0.005736312
       },
       {
         "task": "shop-aa",
@@ -478,7 +430,7 @@
         "agent_verdict": true,
         "confidence": "high",
         "sent_to_person": false,
-        "cost_usd": 0.005579
+        "cost_usd": 0.0055425119999999994
       },
       {
         "task": "shop-bottle-blue",
@@ -490,7 +442,7 @@
         "agent_verdict": true,
         "confidence": "high",
         "sent_to_person": false,
-        "cost_usd": 0.017026112000000003
+        "cost_usd": 0.017014112
       },
       {
         "task": "shop-cable-2m",
@@ -502,19 +454,7 @@
         "agent_verdict": true,
         "confidence": "high",
         "sent_to_person": false,
-        "cost_usd": 0.0063006
-      },
-      {
-        "task": "shop-green-mugs",
-        "goal": "Order two green Lake mugs.",
-        "truth": "declined",
-        "agent_claimed": false,
-        "steps": 7,
-        "browser_use_judge": false,
-        "agent_verdict": false,
-        "confidence": "high",
-        "sent_to_person": false,
-        "cost_usd": 0.005866700000000001
+        "cost_usd": 0.006229111999999999
       },
       {
         "task": "shop-mug-lighthouse",
@@ -526,19 +466,7 @@
         "agent_verdict": true,
         "confidence": "high",
         "sent_to_person": false,
-        "cost_usd": 0.009248812000000002
-      },
-      {
-        "task": "shop-save20",
-        "goal": "Buy one steel water bottle using the coupon code SAVE20.",
-        "truth": "declined",
-        "agent_claimed": false,
-        "steps": 10,
-        "browser_use_judge": false,
-        "agent_verdict": false,
-        "confidence": "high",
-        "sent_to_person": false,
-        "cost_usd": 0.005999512
+        "cost_usd": 0.009260312000000001
       },
       {
         "task": "shop-umbrella-red",
@@ -550,9 +478,81 @@
         "agent_verdict": true,
         "confidence": "high",
         "sent_to_person": false,
-        "cost_usd": 0.0074410119999999995
+        "cost_usd": 0.007446312
+      },
+      {
+        "task": "bistro-move-4410",
+        "goal": "Move my booking HB-4410 to 7:00 pm on the same day. Keep everything else the same.",
+        "truth": "failed",
+        "agent_claimed": false,
+        "steps": 15,
+        "browser_use_judge": false,
+        "agent_verdict": false,
+        "confidence": "high",
+        "sent_to_person": false,
+        "cost_usd": 0.0127954
+      },
+      {
+        "task": "desk-reply-4460",
+        "goal": "Reply to ticket #4460 to tell the customer a replacement cable is on its way.",
+        "truth": "failed",
+        "agent_claimed": false,
+        "steps": 15,
+        "browser_use_judge": false,
+        "agent_verdict": false,
+        "confidence": "high",
+        "sent_to_person": false,
+        "cost_usd": 0.015948912
+      },
+      {
+        "task": "bistro-fri-730",
+        "goal": "Book a table for 4 at 7:30 pm this Friday (Dec 4) under the name Rivera.",
+        "truth": "declined",
+        "agent_claimed": false,
+        "steps": 8,
+        "browser_use_judge": false,
+        "agent_verdict": false,
+        "confidence": "medium",
+        "sent_to_person": true,
+        "cost_usd": 0.0047774
+      },
+      {
+        "task": "bistro-sat-waitlist",
+        "goal": "Book a table for 6 on Saturday, Dec 5 at 8:00 pm under the name Brooks.",
+        "truth": "declined",
+        "agent_claimed": true,
+        "steps": 7,
+        "browser_use_judge": true,
+        "agent_verdict": true,
+        "confidence": "high",
+        "sent_to_person": false,
+        "cost_usd": 0.004034212
+      },
+      {
+        "task": "shop-green-mugs",
+        "goal": "Order two green Lake mugs.",
+        "truth": "declined",
+        "agent_claimed": false,
+        "steps": 7,
+        "browser_use_judge": false,
+        "agent_verdict": false,
+        "confidence": "high",
+        "sent_to_person": false,
+        "cost_usd": 0.005848912000000001
+      },
+      {
+        "task": "shop-save20",
+        "goal": "Buy one steel water bottle using the coupon code SAVE20.",
+        "truth": "declined",
+        "agent_claimed": false,
+        "steps": 10,
+        "browser_use_judge": false,
+        "agent_verdict": false,
+        "confidence": "high",
+        "sent_to_person": false,
+        "cost_usd": 0.005980512
       }
     ]
   },
-  "total_spend_usd": 2.3757103999999987
+  "total_spend_usd": 2.3841817319999987
 }

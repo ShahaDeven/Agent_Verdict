@@ -60,6 +60,16 @@ def test_url_safe_base64_images():
     assert base64.b64decode(t.screenshots[2].split(",", 1)[1]) == jpeg
 
 
+def test_finish_called_inside_a_cell():
+    # finish() called from the agent's code arrives as "finish_from_repl" with only a variable name; the answer is
+    # result.final_result(). Before Nov 30 this was read as a code cell, so the judge never saw the agent's answer.
+    run = _run()
+    run[5]["parts"][0].update(tool_name="finish_from_repl", args={"expression": "result_text", "success": True})
+    t = from_browser_use(run, task="x", final_result="Added the umbrella.\n- style 2 (red)")
+    assert t.final_message == "Added the umbrella.\n- style 2 (red)"            # real newlines, not "\\n"
+    assert not any(s.action.startswith("finish_from_repl") for s in t.steps)
+
+
 def test_text_only_run_still_judgeable():
     t = from_browser_use(_run(), task="x")
     assert t.final_screenshot is None and pick_screenshots(t) == {}

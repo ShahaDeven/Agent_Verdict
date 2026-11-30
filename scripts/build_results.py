@@ -131,7 +131,7 @@ def browser_use() -> dict | None:
              "browser_use_judge": bool(r["browser_use_judge"]["success"]), "agent_verdict": bool(r["agent_verdict"]["success"]),
              "confidence": r["agent_verdict"].get("confidence"), "sent_to_person": bool(r["agent_verdict"].get("needs_review")),
              "cost_usd": (r.get("browser_use_cost") or 0) + (r.get("agent_verdict_cost") or 0)}
-            for r in sorted(latest.values(), key=lambda r: r["task"])]
+            for r in sorted(latest.values(), key=lambda r: (["success", "failed", "declined"].index(r["truth"]), r["task"]))]
     scored = [r for r in rows if r["truth"] in ("success", "failed")]
     declined = [r for r in rows if r["truth"] == "declined"]
     ok = lambda key, rs: sum(r[key] == (r["truth"] == "success") for r in rs)  # noqa: E731

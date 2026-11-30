@@ -99,9 +99,10 @@ def from_browser_use(messages: list[dict], *, task: str, final_result: str | Non
     final_message = final_result
     for i, c in enumerate(calls):
         out, imgs = returns.get(c["id"], ("", []))
-        if c["tool"] == "finish":
+        # "finish" is the tool; "finish_from_repl" is finish() called inside a cell, whose args hold only a variable name
+        if c["tool"].startswith("finish"):
             final_message = final_result or str(c["args"].get("result") or c["args"].get("text") or "")
-            action = f"send_msg_to_user({final_message!r})"
+            action = f'send_msg_to_user("{final_message}")'  # kept as written: newlines and quotes intact
             evidence = c["note"]
         else:
             code = str(c["args"].get("code") or json.dumps(c["args"]))
