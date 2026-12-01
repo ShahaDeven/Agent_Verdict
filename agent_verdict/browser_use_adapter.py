@@ -150,6 +150,51 @@ def capture_final_page(agent: Any) -> dict:
     return box
 
 
+FORMAT = "browser-use-run/1"
+
+
+def save_browser_use_run(result: Any, path: Any, *, task: str, final_screenshot: bytes | None = None) -> None:
+    """Save a finished browser-use run as one JSON file that `agent-verdict judge <file>` can judge later, anywhere
+    (no browser-use needed to read it). final_screenshot: the final page as JPEG bytes (see capture_final_page)."""
+    from pathlib import Path
+    data = {"format": FORMAT, "task": task, "final_result": result.final_result(), "messages": messages_as_json(result)}
+    if final_screenshot:
+        data["final_screenshot"] = "data:image/jpeg;base64," + base64.b64encode(final_screenshot).decode()
+    Path(path).write_text(json.dumps(data), encoding="utf-8")
+
+
+def is_browser_use(data: Any) -> bool:
+    """A saved browser-use run: our run file, or a bare list of its (Pydantic AI) messages."""
+    if isinstance(data, dict):
+        return data.get("format") == FORMAT or (isinstance(data.get("messages"), list) and is_browser_use(data["messages"]))
+    return (isinstance(data, list) and bool(data) and all(isinstance(m, dict) for m in data)
+            and all(m.get("kind") in ("request", "response") and isinstance(m.get("parts"), list) for m in data))
+
+
+def _first_prompt(messages: list[dict]) -> str:
+    for m in messages:
+        for p in m.get("parts", []):
+            if p.get("part_kind") == "user-prompt":
+                return _split_content(p.get("content"))[0].strip()
+    return ""
+
+
+def load_browser_use(data: Any, base_dir: Any = None) -> Trace:
+    """A Trace from a saved browser-use run (see is_browser_use). From a bare message list, the task is the first user
+    prompt, and the answer is only known if the agent passed it to its finish tool, so prefer save_browser_use_run."""
+    from pathlib import Path
+    messages = data["messages"] if isinstance(data, dict) else data
+    task = (data.get("task") if isinstance(data, dict) else None) or _first_prompt(messages)
+    if not task:
+        raise ValueError("browser-use run has no task: save it with save_browser_use_run(..., task=...)")
+    final = data.get("final_screenshot") if isinstance(data, dict) else None
+    if isinstance(final, str) and not final.startswith("data:"):  # a path, relative to the run file
+        p = Path(base_dir or ".") / final
+        final = p.read_bytes() if p.exists() else None
+    return from_browser_use(messages, task=task, final_result=data.get("final_result") if isinstance(data, dict) else None,
+                            final_screenshot=final)
+
+
 def judge_browser_use(result: Any, *, task: str, final_screenshot: bytes | None = None, client: Any = None,
                       **judge_kwargs: Any) -> dict:
     """Judge a finished browser-use run with Verdict v2 on Muse Ember. Returns the judge result (see api.judge)."""

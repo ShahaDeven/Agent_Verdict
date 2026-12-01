@@ -74,3 +74,32 @@ def test_text_only_run_still_judgeable():
     t = from_browser_use(_run(), task="x")
     assert t.final_screenshot is None and pick_screenshots(t) == {}
     assert "Step 3" in build_messages(t, {})[1]["content"][0]["text"]
+
+
+def test_saved_run_files_load_through_the_cli_loader(tmp_path):
+    import json
+
+    from agent_verdict import api
+    from agent_verdict.browser_use_adapter import FORMAT, is_browser_use
+    run = _run()
+    # our run file (save_browser_use_run): task, answer and final page travel with the messages
+    f = tmp_path / "run.json"
+    f.write_text(json.dumps({"format": FORMAT, "task": "Put the red umbrella in my cart.", "final_result": "Done.",
+                             "messages": run, "final_screenshot": "data:image/jpeg;base64,/9j/"}), encoding="utf-8")
+    t = api.load_trace(f)
+    assert t.goal == "Put the red umbrella in my cart." and t.final_message == "Done." and t.final_screenshot
+    # a bare list of browser-use messages: the task comes from the first prompt
+    g = tmp_path / "messages.json"
+    g.write_text(json.dumps(run), encoding="utf-8")
+    assert api.load_trace(g).goal == "Put the red Shore umbrella in my cart."
+    # AgentRewardBench prompt files are not mistaken for browser-use runs
+    assert not is_browser_use([{"role": "user", "content": "x"}]) and not is_browser_use({"goal": "x", "steps": []})
+
+
+def test_shipped_example_is_judgeable():
+    from pathlib import Path
+
+    from agent_verdict import api
+    t = api.load_trace(Path(__file__).resolve().parents[1] / "examples" / "browser_use_run.json")
+    assert t.goal.startswith("Put the red Shore umbrella") and t.final_message and t.final_screenshot
+    assert len(api.pick_screenshots(t)) >= 2

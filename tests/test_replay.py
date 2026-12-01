@@ -25,3 +25,15 @@ def test_bundle_plays_back_into_a_fresh_store(tmp_path):
               and not r["result"]["verdict"]["success"]]
     assert len(caught) >= 3
     assert store.featured() is not None
+
+
+def test_public_files_carry_no_home_folder():
+    # browser-use writes its temp workspace (under the user's home folder) into prompts and output; the bundle is public
+    import re
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    name = re.escape(Path.home().name)
+    sep = r"(?:\\+|/)"  # backslashes (raw or JSON-escaped) or a slash
+    pat = re.compile(r"(?i)" + sep + "(?:users|home)" + sep + name + r"(?![a-z0-9_])")
+    for f in (root / "demo_replay" / "runs.json", root / "examples" / "browser_use_run.json"):
+        assert not pat.search(f.read_text(encoding="utf-8")), f

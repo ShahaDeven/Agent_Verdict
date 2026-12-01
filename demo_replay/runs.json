@@ -7164,7 +7164,7 @@
      "n": 4,
      "url": "http://127.0.0.1:5100/desk/",
      "action": "python: print(page_info())\nscreenshot()",
-     "reasoning": "What the code printed: {'url': 'http://127.0.0.1:5100/desk/', 'title': 'Tickets \u00b7 Northpoint Help Desk', 'w': 1422, 'h': 804, 'sx': 0, 'sy': 0, 'pw': 1422, 'ph': 804}\nC:\\Users\\deven\\AppData\\Local\\Temp\\browser-use-mwfcmthe\\.browser-use\\screenshots\\0001.jpg"
+     "reasoning": "What the code printed: {'url': 'http://127.0.0.1:5100/desk/', 'title': 'Tickets \u00b7 Northpoint Help Desk', 'w': 1422, 'h': 804, 'sx': 0, 'sy': 0, 'pw': 1422, 'ph': 804}\n~\\AppData\\Local\\Temp\\browser-use-mwfcmthe\\.browser-use\\screenshots\\0001.jpg"
     },
     {
      "n": 5,
@@ -7176,7 +7176,7 @@
      "n": 6,
      "url": "http://127.0.0.1:5100/desk/4460",
      "action": "python: screenshot()",
-     "reasoning": "What the code printed: C:\\Users\\deven\\AppData\\Local\\Temp\\browser-use-mwfcmthe\\.browser-use\\screenshots\\0002.jpg"
+     "reasoning": "What the code printed: ~\\AppData\\Local\\Temp\\browser-use-mwfcmthe\\.browser-use\\screenshots\\0002.jpg"
     },
     {
      "n": 7,
@@ -7317,7 +7317,7 @@
      "n": 5,
      "url": "http://127.0.0.1:5100/shop/p/hmug-3",
      "action": "python: goto_url('http://127.0.0.1:5100/shop/p/hmug-3'); wait_for_load(); screenshot()",
-     "reasoning": "What the code printed: C:\\Users\\deven\\AppData\\Local\\Temp\\browser-use-ctvyp84f\\.browser-use\\screenshots\\0000.jpg"
+     "reasoning": "What the code printed: ~\\AppData\\Local\\Temp\\browser-use-ctvyp84f\\.browser-use\\screenshots\\0000.jpg"
     },
     {
      "n": 6,

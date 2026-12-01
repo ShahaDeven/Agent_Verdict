@@ -41,7 +41,8 @@ import requests  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from agent_verdict import api  # noqa: E402
-from agent_verdict.browser_use_adapter import capture_final_page, from_browser_use, messages_as_json  # noqa: E402
+from agent_verdict.browser_use_adapter import (capture_final_page, from_browser_use, messages_as_json,  # noqa: E402
+                                              save_browser_use_run)
 from agent_verdict.store import Store, save_data_url  # noqa: E402
 from demo_sites.tasks import BY_ID, outcome, side_effects  # noqa: E402
 from ember_core.budget import DEFAULT_CAP_USD, BudgetExceeded, Ledger  # noqa: E402
@@ -158,6 +159,7 @@ def main() -> int:
         (out / "messages.json").write_text(json.dumps(msgs), encoding="utf-8")
         if final_jpeg:
             (out / "final.jpg").write_bytes(final_jpeg)
+        save_browser_use_run(result, out / "run.json", task=task.goal, final_screenshot=final_jpeg)  # agent-verdict judge run.json
         trace = from_browser_use(msgs, task=task.goal, final_result=final, final_screenshot=final_jpeg)
 
         # Agent Verdict on the same run (through our ledger). One bad judgement never stops the comparison.

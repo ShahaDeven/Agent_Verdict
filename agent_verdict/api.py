@@ -42,15 +42,19 @@ def flag(verdict: dict) -> str:
 
 def load_trace(path: str | Path) -> Trace:
     """Read a run from disk. Accepts the generic format ({"goal", "steps", ...}; screenshot paths
-    are relative to the file) or an AgentRewardBench judge file ({"messages": [...]} or a list)."""
+    are relative to the file), a saved browser-use 1.0 run (browser_use_adapter.save_browser_use_run, or a bare
+    list of its messages) or an AgentRewardBench judge file ({"messages": [...]} or a list)."""
+    from .browser_use_adapter import is_browser_use, load_browser_use
     path = Path(path)
     data = json.loads(path.read_text(encoding="utf-8"))
     if isinstance(data, dict) and "goal" in data and "steps" in data:
         return from_generic(data, path.parent)
+    if is_browser_use(data):
+        return load_browser_use(data, path.parent)
     messages = data.get("messages") if isinstance(data, dict) else data
     if isinstance(messages, list):
         return from_arb_messages(messages)
-    raise ValueError(f"{path}: not a generic trace (goal + steps) or an AgentRewardBench prompt")
+    raise ValueError(f"{path}: not a generic trace (goal + steps), a browser-use run or an AgentRewardBench prompt")
 
 
 def pick_screenshots(trace: Trace, frames: int = DEFAULT_FRAMES) -> dict[int, str]:

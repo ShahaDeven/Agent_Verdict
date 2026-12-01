@@ -8,6 +8,7 @@ bundle small (~11 MB). Usage:  python scripts\\export_replay.py
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import sqlite3
 import sys
@@ -43,6 +44,14 @@ def browser_use_run_ids() -> list[int]:
 
 def stream_key(batch: str, task: str, attempt: str) -> str:
     return {"text-only": f"text:{task}:{attempt.split('-')[0]}", "browser-use": f"bu:{task}"}.get(batch, task)
+
+
+def scrub_home(text: str) -> str:
+    """Replace this machine's home folder (C:/Users/<name> with any number of escaped backslashes, /home/<name>) with
+    "~": browser-use writes its temp workspace path into the prompt and the cell output, and the bundle is public."""
+    name = re.escape(Path.home().name)
+    sep = r"(?:\\+|/)"  # one or more backslashes (raw, or escaped once or twice in JSON), or a slash
+    return re.sub(r"(?i)(?:[a-z]:)?" + sep + "(?:users|home)" + sep + name + r"(?![a-z0-9_])", "~", text)
 
 
 def _b(x):
@@ -97,7 +106,7 @@ def main() -> int:
                            "reasoning_tokens": r["reasoning_tokens"]},
             })
     missing = [s for s in STREAM if s not in {x["stream_key"] for x in runs}]
-    (OUT / "runs.json").write_text(json.dumps({"runs": runs}, indent=1), encoding="utf-8")
+    (OUT / "runs.json").write_text(scrub_home(json.dumps({"runs": runs}, indent=1)), encoding="utf-8")
     (OUT / "README.md").write_text(
         "# Replay bundle\n\nReal runs of our Ember web agent on the local demo sites, with Ember's real verdicts and the sites'\n"
         "true outcomes. `agent-verdict demo --replay` plays them back with no API key. Rebuild with\n"

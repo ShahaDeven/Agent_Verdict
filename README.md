@@ -123,18 +123,23 @@ With the demo sites running (`agent-verdict demo-sites` in another terminal):
 
 For each task, the script runs browser-use's agent, and browser-use's built-in judge grades the run. It then reads the true outcome from the sites' records and judges the same run with Agent Verdict. Each run is also added to the review app. Each run's worst-case cost is reserved in the spend ledger before it starts.
 
-To judge your own browser-use runs, convert the agent's messages into a trace:
+**Judge your own browser-use runs.** Save each run with one line in your agent code, then judge the file anywhere. Reading the file doesn't need browser-use installed:
 
 ```python
-from agent_verdict import api
-from agent_verdict.browser_use_adapter import from_browser_use, messages_as_json
+from agent_verdict.browser_use_adapter import save_browser_use_run
 
-result = await agent.run()                      # a browser-use 1.0 Agent
-trace = from_browser_use(messages_as_json(result), task=task, final_result=result.text)
-print(api.judge(trace, max_usd=0.05)["verdict"])
+result = await agent.run()                                  # a browser-use 1.0 Agent
+save_browser_use_run(result, "run.json", task=task)         # task, answer and every step, in one file
 ```
 
-Each Python cell the agent ran becomes a step, with what the cell printed as its evidence. The screenshots the agent took become the step screenshots.
+```powershell
+agent-verdict judge run.json            # the verdict, about $0.001
+agent-verdict judge runs\*.json --save  # also adds them to the review queue
+```
+
+Try it on a real run we saved, the red-umbrella task: `agent-verdict judge examples\browser_use_run.json --dry-run` ($0), or without `--dry-run` for Ember's verdict (about $0.001). A bare list of browser-use messages also works; the task is then read from the first prompt.
+
+Each Python cell the agent ran becomes a step, with what the cell printed as its evidence. The screenshots the agent took become the step screenshots. To judge inside your code instead, `judge_browser_use(result, task=task)` returns the verdict directly.
 
 ### Reproduce the benchmark numbers
 
@@ -265,6 +270,7 @@ agent run ─► trace (goal, steps, screenshots) ─► Verdict v2 on Muse Embe
 | `demo_sites/` | The three demo websites and the 44 tasks with their checkers |
 | `frontend/` | The review app |
 | `demo_replay/` | 72 recorded live runs with screenshots and Ember's verdicts, for the demo without a key (our own data) |
+| `examples/` | A saved browser-use run to try `agent-verdict judge` on |
 | `scripts/` | The evaluation, live-demo and results scripts |
 | `results/` | Reports from every run: summaries only, never per-run benchmark labels |
 | `tests/` | The tests, with a mock Ember (no API calls) |
