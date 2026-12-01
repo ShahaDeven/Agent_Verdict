@@ -4,6 +4,7 @@ import { Header } from '../components/Header'
 import { Replay, isEnd } from '../components/Replay'
 import { Screen } from '../components/Screen'
 import { Tag } from './Front'
+import { Reviewed } from './Reviewed'
 import {
   agentName, agentSaid, endState, FLAG, headline, judgeCall, money, plainQuote, proofState, proofStates, screenName, siteName,
 } from '../verdict'
@@ -32,7 +33,18 @@ function prefetch(id: number) {
 }
 
 export function ReviewPage() {
+  const [listView, setListView] = useState(() => window.location.hash.startsWith('#/reviewed'))
+  useEffect(() => {
+    const on = () => setListView(window.location.hash.startsWith('#/reviewed'))
+    window.addEventListener('hashchange', on)
+    return () => window.removeEventListener('hashchange', on)
+  }, [])
+  return listView ? <Reviewed /> : <Queue />
+}
+
+function Queue() {
   const [queue, setQueue] = useState<QueueItem[] | null>(null)
+  const [reviewed, setReviewed] = useState<number | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [id, setId] = useState<number | null>(idFromHash)
 
@@ -44,7 +56,11 @@ export function ReviewPage() {
     }, (e: Error) => setErr(e.message))
   }, [])
   useEffect(() => {
-    const on = () => setId(idFromHash())
+    const on = () => {
+      setId(idFromHash())
+      api.summary().then((s) => setReviewed(s.reviewed), () => undefined)  // a decision may have just been made
+    }
+    on()
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
   }, [])
@@ -61,6 +77,7 @@ export function ReviewPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <Header>
+        <a href="#/reviewed" className="text-[15px] font-semibold">Reviewed{reviewed != null ? ` (${reviewed})` : ''}</a>
         {queue?.length ? (
           <span className="flex items-center gap-2">
             <span className="text-[15px]">
@@ -107,13 +124,14 @@ function RunView({ id, inQueue, onNext }: { id: number; inQueue: boolean; onNext
   const [fullGoal, setFullGoal] = useState(false)
   const [saving, setSaving] = useState(false)
   const [after, setAfter] = useState<{ before: Summary | null; now: Summary } | null>(null)
+  const [changing, setChanging] = useState(false)  // re-deciding a reviewed run: the newest decision counts
 
   useEffect(() => {
     loadRun(id).then(setRun, (e: Error) => setErr(e.message))
   }, [id])
 
   const decide = useCallback(async (success: boolean) => {
-    if (!run?.verdict || saving || run.reviews.length) return
+    if (!run?.verdict || saving || (run.reviews.length && !changing)) return
     setSaving(true)
     try {
       const before = await api.summary().catch(() => null)
@@ -121,12 +139,13 @@ function RunView({ id, inQueue, onNext }: { id: number; inQueue: boolean; onNext
       const [fresh, now] = await Promise.all([loadRun(run.id, true), api.summary()])
       setRun(fresh)
       setAfter({ before, now })
+      setChanging(false)
     } catch (e) {
       setErr((e as Error).message)
     } finally {
       setSaving(false)
     }
-  }, [run, saving])
+  }, [run, saving, changing])
 
   // Keyboard: F = failed, S = succeeded, → = next run (ignored while typing).
   useEffect(() => {
@@ -149,7 +168,7 @@ function RunView({ id, inQueue, onNext }: { id: number; inQueue: boolean; onNext
   const proof = proofState(run)
   const proofs = proofStates(run)
   const state = picked ?? proof ?? endState(run)
-  const decided = run.reviews.at(-1) ?? null
+  const decided = changing ? null : run.reviews.at(-1) ?? null
   const f = FLAG[v.flag]
   const lastMsgStep = [...run.steps].reverse().find((s) => s.action.startsWith('send_msg_to_user'))
   const [goalHead, ...goalRest] = run.goal.trim().split(/\n\s*\n/)
@@ -282,7 +301,7 @@ function RunView({ id, inQueue, onNext }: { id: number; inQueue: boolean; onNext
               {saving ? <span role="status" className="text-sm text-ink-3">Recording…</span> : null}
             </div>
           ) : (
-            <Recorded run={run} judgeOk={judgeOk} after={after} onNext={onNext} />
+            <Recorded run={run} judgeOk={judgeOk} after={after} onNext={onNext} onChange={() => setChanging(true)} />
           )}
         </section>
       </main>
@@ -291,8 +310,8 @@ function RunView({ id, inQueue, onNext }: { id: number; inQueue: boolean; onNext
 }
 
 /** What a decision did: recorded, agreed or overrode, how it compares with the experts, and the updated numbers. */
-function Recorded({ run, judgeOk, after, onNext }: {
-  run: Run; judgeOk: boolean; after: { before: Summary | null; now: Summary } | null; onNext: () => void
+function Recorded({ run, judgeOk, after, onNext, onChange }: {
+  run: Run; judgeOk: boolean; after: { before: Summary | null; now: Summary } | null; onNext: () => void; onChange: () => void
 }) {
   const d = run.reviews.at(-1)!
   const agreed = Boolean(d.success) === judgeOk
@@ -327,10 +346,17 @@ function Recorded({ run, judgeOk, after, onNext }: {
           experts. {agreed ? '' : 'Overrides also go into the judge’s accuracy report.'}
         </p>
       ) : null}
-      <button type="button" onClick={onNext}
-              className="min-h-12 w-fit border-2 border-ink bg-ink px-5 font-semibold text-paper hover:bg-ink-2">
-        Next run →
-      </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={onNext}
+                className="min-h-12 w-fit border-2 border-ink bg-ink px-5 font-semibold text-paper hover:bg-ink-2">
+          Next run →
+        </button>
+        <button type="button" onClick={onChange}
+                className="min-h-12 w-fit border-2 border-ink bg-transparent px-5 font-semibold text-ink hover:bg-paper-2">
+          Change my call
+        </button>
+        <a href="#/reviewed" className="text-[15px] font-semibold">See everything reviewed</a>
+      </div>
     </div>
   )
 }

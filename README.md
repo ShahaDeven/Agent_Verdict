@@ -56,21 +56,21 @@ cd ..
 ### See it work: one command, no API key needed
 
 ```powershell
-agent-verdict demo --replay   # recorded runs, no API key, $0
-agent-verdict demo            # live agent if you have a key (about $0.01); without a key it replays
+agent-verdict demo --replay   # the recorded runs: no API key, $0
+agent-verdict demo            # the same, plus the Ember agent live if you have a key (about $0.01)
 ```
 
-Either command starts the app and opens the home page in your browser.
+Either command starts the demo sites and the app, opens the home page in your browser, and prints what it's showing. Press Ctrl+C to stop.
 
-- **Without an API key,** you get a **replay**: 72 real runs on the demo sites (59 by our Ember agent, 13 by browser-use on Ember), with all 519 screenshots and Muse Ember's real verdicts, shipped in `demo_replay/`. Most are there from the start. Ten more arrive one by one on the **Live** page, each shown as judging and then given its verdict, including two false "done" claims the judge catches. Browse the review queue, open any run and make the call yourself. No key, no cost.
-- **With a key in `.env`,** the Ember agent does three new tasks live on the demo websites, for about $0.01.
+- **Every time:** 72 real recorded runs on the demo sites, with all 519 screenshots and Muse Ember's real verdicts (shipped in `demo_replay/`): 59 by our Ember agent and 13 by browser-use on Ember. No key, $0.
+- **With `MODEL_API_KEY` in `.env`:** the Ember agent also does 3 new tasks live, each judged by Ember as it finishes (about $0.01, capped at $0.05). Without a key, 10 of the recorded runs arrive one by one on the **Live** page instead, including two false "done" claims the judge catches. `--replay` gives you that even with a key.
 
-Everything keeps running until you press Ctrl+C.
+The judge decided 68 of the 72 recorded runs on its own, so the **Review queue** holds the 4 it wasn't sure about (in the replay, one of them arrives a minute in), including the blue-bottle run where a text-only agent bought a teal bottle. Every run can be opened from the **Live** page, and your decisions are listed under **Reviewed**.
 
 | Option | What it does |
 | --- | --- |
-| `--replay` | Replays the recorded runs even if you have a key |
-| `--dry-run` | Uses a mock instead of Ember, so it costs nothing, with its own database |
+| `--replay` | Only the recorded runs, even if you have a key ($0) |
+| `--dry-run` | A mock instead of Ember for the new runs, so it costs nothing |
 | `--tasks visual --text-only` | The agent setting without screenshots, where false "done" claims show up |
 | `--headed` | Shows the agent's browser |
 | `--tasks none` | Only starts the sites and the app |

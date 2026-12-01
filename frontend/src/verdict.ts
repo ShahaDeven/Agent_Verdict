@@ -25,9 +25,9 @@ export function failureWords(type: string | null): string {
 export function headline(v: Verdict, run: Run): string {
   const said = Boolean(run.final_message)
   if (v.success) {
-    return v.side_effect
-      ? 'Looks done, but the agent may have changed something nobody asked for.'
-      : 'Looks done, but the judge wants a second pair of eyes.'
+    if (v.side_effect) return 'Looks done, but the agent may have changed something nobody asked for.'
+    if (v.needs_review) return 'Looks done, but the judge wants a second pair of eyes.'
+    return said ? 'Done: the screens back up what the agent said.' : 'Done: the screens show the job was finished.'
   }
   switch (v.failure_type) {
     case 'false_completion':

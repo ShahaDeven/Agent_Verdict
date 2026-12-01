@@ -27,6 +27,29 @@ def test_bundle_plays_back_into_a_fresh_store(tmp_path):
     assert store.featured() is not None
 
 
+def test_live_demo_starts_from_every_recorded_run(tmp_path):
+    # with a key, `agent-verdict demo` loads all recorded runs first, so no page starts empty; loading again (the next
+    # session, same demo database) updates the same runs instead of duplicating them
+    from agent_verdict.replay import load
+    store = Store(tmp_path / "demo.db")
+    n, rest = load(store, everything=True)
+    assert n == len(load_bundle()) and rest == []
+    assert load(store, everything=True)[0] == n and store.summary()["judged"] == n
+    assert store.summary()["to_review"] >= 1 and store.featured() is not None   # the home page's flagged run is there
+
+
+def test_demo_summary_says_what_is_running():
+    from agent_verdict.cli import demo_summary
+    replay = " ".join(demo_summary(replay=True, dry_run=False, has_key=False, loaded=62, streaming=10, to_review=3,
+                                   tasks=None, max_usd=0.05))
+    assert "replay" in replay and "$0" in replay and "10 more" in replay and "3 runs need a person" in replay
+    assert "MODEL_API_KEY" in replay
+    live = " ".join(demo_summary(replay=False, dry_run=False, has_key=True, loaded=72, streaming=0, to_review=4,
+                                 tasks="shop-aa,shop-lamp", max_usd=0.05))
+    assert "live" in live and "$0.05" in live and "72 recorded runs" in live and "shop-aa, shop-lamp" in live
+    assert "MODEL_API_KEY" not in live
+
+
 def test_public_files_carry_no_home_folder():
     # browser-use writes its temp workspace (under the user's home folder) into prompts and output; the bundle is public
     import re

@@ -37,16 +37,23 @@ def _add_run(store: Store, r: dict, bundle: Path) -> int:
     return run_id
 
 
-def play(store: Store, *, bundle: Path = BUNDLE, judging_s: float = 2.5, gap_s: float = 3.0, log=print) -> int:
-    """Load the bundle into `store`; stream the marked runs. Returns the number of runs."""
+def load(store: Store, *, bundle: Path = BUNDLE, everything: bool = False) -> tuple[int, list[dict]]:
+    """Load the recorded runs into `store` at once: all of them (everything=True, the live demo's starting point), or
+    all but the ones marked to stream in. Returns (runs loaded, runs left to stream, in order). Loading the same
+    bundle again updates the same runs (same keys), so it never duplicates them."""
     runs = load_bundle(bundle)
-    upfront = [r for r in runs if r["stream_order"] is None]
-    stream = sorted((r for r in runs if r["stream_order"] is not None), key=lambda r: r["stream_order"])
+    upfront = runs if everything else [r for r in runs if r["stream_order"] is None]
+    rest = [] if everything else sorted((r for r in runs if r["stream_order"] is not None), key=lambda r: r["stream_order"])
     with store.batch():
         for r in upfront:
             store.add_verdict(_add_run(store, r, bundle), r["judge"], r["result"])
-    log(f"Loaded {len(upfront)} recorded runs; {len(stream)} more will arrive one by one.")
-    for r in stream:
+    return len(upfront), rest
+
+
+def stream(store: Store, runs: list[dict], *, bundle: Path = BUNDLE, judging_s: float = 2.5, gap_s: float = 3.0,
+           log=print) -> None:
+    """The marked runs "arrive" one by one: each shows as judging, then gets its real recorded verdict."""
+    for r in runs:
         time.sleep(gap_s)
         run_id = _add_run(store, r, bundle)
         log(f"  run #{run_id} finished: {r['goal'][:70]}  (judging...)")
@@ -54,4 +61,11 @@ def play(store: Store, *, bundle: Path = BUNDLE, judging_s: float = 2.5, gap_s: 
         f = store.add_verdict(run_id, r["judge"], r["result"])
         v = r["result"]["verdict"]
         log(f"  run #{run_id} verdict: {f} ({'succeeded' if v['success'] else 'failed'}, {v['confidence']} confidence)")
-    return len(runs)
+
+
+def play(store: Store, *, bundle: Path = BUNDLE, judging_s: float = 2.5, gap_s: float = 3.0, log=print) -> int:
+    """Load the bundle into `store`; stream the marked runs. Returns the number of runs."""
+    n, rest = load(store, bundle=bundle)
+    log(f"Loaded {n} recorded runs; {len(rest)} more will arrive one by one.")
+    stream(store, rest, bundle=bundle, judging_s=judging_s, gap_s=gap_s, log=log)
+    return n + len(rest)

@@ -72,8 +72,10 @@ def _notify(run: dict) -> None:
 
 
 def create_app(store: Store | None = None, *, allow_spend: bool = False, max_usd: float = 0.10,
-               dry_run: bool = False, ledger_path: str | Path | None = None, replay: bool = False) -> FastAPI:
-    """replay=True: the runs are a recorded playback (agent-verdict demo --replay); the Live page says so."""
+               dry_run: bool = False, ledger_path: str | Path | None = None, replay: bool = False,
+               live_note: str | None = None) -> FastAPI:
+    """replay=True: the runs are a recorded playback (agent-verdict demo --replay); the Live page says so.
+    live_note: what the Live page's status line says instead (agent-verdict demo sets it)."""
     store = store or Store()
     store.summary()  # warm the database pages once at startup, so the first page load isn't a cold disk read
     app = FastAPI(title="Agent Verdict", version="0.1")
@@ -119,7 +121,8 @@ def create_app(store: Store | None = None, *, allow_spend: bool = False, max_usd
     def live(limit: int = Query(30, ge=1, le=200)):
         """Runs from your own agents (anything not from the benchmark), newest first; verdict is null
         while a run waits to be judged. The Live screen polls this."""
-        return {"items": store.recent(limit=limit), "judging_enabled": client is not None, "replay": replay}
+        return {"items": store.recent(limit=limit), "judging_enabled": client is not None, "replay": replay,
+                "note": live_note}
 
     @app.get("/api/runs/{run_id}")
     def run(run_id: int):
@@ -186,6 +189,15 @@ def create_app(store: Store | None = None, *, allow_spend: bool = False, max_usd
     # to the API docs; during UI development use the Vite dev server instead (npm run dev, :5173).
     if (UI_DIST / "index.html").exists():
         app.mount("/", StaticFiles(directory=UI_DIST, html=True), name="ui")
+
+        @app.middleware("http")
+        async def fresh_page(request, call_next):
+            """The page itself is always re-checked, so a new build shows on a normal refresh; the assets it loads
+            have the build's hash in their names, so they can still be cached."""
+            response = await call_next(request)
+            if request.url.path == "/" or request.url.path.endswith(".html"):
+                response.headers["Cache-Control"] = "no-cache"
+            return response
     else:
         @app.get("/", include_in_schema=False)
         def root():

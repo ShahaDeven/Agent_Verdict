@@ -129,6 +129,27 @@ def cmd_demo_sites(args) -> int:
 DEMO_TASKS = "shop-aa,shop-lamp,bistro-fri-730"
 
 
+def demo_summary(*, replay: bool, dry_run: bool, has_key: bool, loaded: int, streaming: int, to_review: int,
+                 tasks: str | None, max_usd: float) -> list[str]:
+    """What the demo is about to show, in three lines, so nobody has to read the README to know."""
+    if replay:
+        mode = "Mode: replay of recorded runs (real agent runs, real Muse Ember verdicts), no API key needed, $0"
+    elif dry_run:
+        mode = "Mode: dry run (mock Ember instead of the real judge), $0"
+    else:
+        mode = f"Mode: live (API key found): the Ember agent runs now, capped at ${max_usd:.2f}"
+    runs = f"{loaded} recorded runs loaded"
+    if streaming:
+        runs += f"; {streaming} more will arrive one by one on the Live page"
+    if tasks:
+        runs += f"; new tasks start now ({tasks.replace(',', ', ')}), each judged on the Live page as it finishes"
+    queue = f"{to_review} run{'' if to_review == 1 else 's'} need{'s' if to_review == 1 else ''} a person now: open the Review queue."
+    if replay:
+        queue += (" Run without --replay to also run the agent live." if has_key
+                  else " Put MODEL_API_KEY in .env to also run the agent live (about $0.01).")
+    return ["", mode, runs + ".", queue, ""]
+
+
 def cmd_demo(args) -> int:
     """Everything in one terminal: the demo sites, the app, the browser on the home page, and either a few live
     agent runs (needs MODEL_API_KEY) or a replay of recorded runs (no key, $0). Ctrl+C stops it all."""
@@ -147,18 +168,19 @@ def cmd_demo(args) -> int:
     from .server import create_app
     from .store import Store
 
-    if not (args.replay or args.dry_run) and not load_api_key():
-        print("No MODEL_API_KEY found, so this is a replay of recorded runs: real agent runs and real Muse Ember "
-              "verdicts, played back with no key and no cost. Put a key in .env to run the agent live.", flush=True)
+    has_key = bool(load_api_key())
+    if not (args.replay or args.dry_run or has_key):
         args.replay = True
-    # replay and mock runs get their own databases, so they never mix with real data
+    # The demo has its own databases, so it never mixes with your other runs (or the benchmark runs `serve` shows).
+    # Every mode starts from the same 72 recorded runs; the live and mock modes then add new agent runs on top.
+    app_dir = REPO_ROOT / "data" / "app"
     if args.replay:
-        db = REPO_ROOT / "data" / "app" / "replay.db"
+        db = app_dir / "replay.db"
         for f in (db, db.with_name("replay.db-wal"), db.with_name("replay.db-shm")):
             f.unlink(missing_ok=True)  # a fresh replay every time
     else:
-        db = REPO_ROOT / "data" / "app" / "dry_run.db" if args.dry_run else None
-    store = Store(db) if db else Store()
+        db = app_dir / ("dry_run.db" if args.dry_run else "demo.db")  # kept: your live runs and reviews stay
+    store = Store(db)
 
     def start(name, app, port):
         print(f"Starting {name} on port {port}...", flush=True)
@@ -173,23 +195,30 @@ def cmd_demo(args) -> int:
                          "(stop other agent-verdict windows, or pass --port / --sites-port)")
 
     start("the demo sites", sites_app, args.sites_port)
-    start("the app", create_app(store, replay=args.replay), args.port)
+    note = None if args.replay else ("Recorded runs, plus new runs from the agent (mock Ember, $0)" if args.dry_run
+                                     else "Recorded runs, plus new runs from the Ember agent, judged by Muse Ember as they finish")
+    start("the app", create_app(store, replay=args.replay, live_note=note), args.port)
     url = f"http://127.0.0.1:{args.port}/"
     print(f"Demo sites: http://127.0.0.1:{args.sites_port}   App: {url}   (Live page: {url}#/live)", flush=True)
 
-    if args.replay:
-        from .replay import play
-        threading.Thread(target=play, args=(store,), kwargs={"log": lambda m: print(m, flush=True)}, daemon=True).start()
-        time.sleep(1.5)  # the up-front runs are in before the browser opens
+    from .replay import load, stream
+    loaded, rest = load(store, everything=not args.replay)  # in before the browser opens, so no page starts empty
+    run_agent = not args.replay and args.tasks.lower() != "none"
+    for line in demo_summary(replay=args.replay, dry_run=args.dry_run, has_key=has_key, loaded=loaded, streaming=len(rest),
+                             to_review=store.summary()["to_review"], tasks=args.tasks if run_agent else None,
+                             max_usd=args.max_usd):
+        print(line, flush=True)
+    if rest:
+        threading.Thread(target=stream, args=(store, rest), kwargs={"log": lambda m: print(m, flush=True)},
+                         daemon=True).start()
     if not args.no_browser:
         webbrowser.open(url)  # the home page: the story first
 
-    if not args.replay and args.tasks.lower() != "none":
+    if run_agent:
         cmd = [sys.executable, str(REPO_ROOT / "scripts" / "live_demo.py"), "--tasks", args.tasks,
-               "--attempts", str(args.attempts), "--max-usd", str(args.max_usd), "--sites", f"http://127.0.0.1:{args.sites_port}"]
+               "--attempts", str(args.attempts), "--max-usd", str(args.max_usd), "--sites", f"http://127.0.0.1:{args.sites_port}",
+               "--db", str(db)]
         cmd += ["--text-only"] * args.text_only + ["--headed"] * args.headed + ["--dry-run"] * args.dry_run
-        if db:
-            cmd += ["--db", str(db)]
         print(f"\nRunning the agent ({'mock Ember, $0' if args.dry_run else f'capped at ${args.max_usd:.2f}'})...\n", flush=True)
         subprocess.run(cmd, check=False)
     print(f"\nRunning: {url} (home), {url}#/review, {url}#/live and {url}#/results. Press Ctrl+C to stop.", flush=True)

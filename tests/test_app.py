@@ -90,6 +90,11 @@ def test_store_queue_review_and_summary(tmp_path):
     assert s.screen_path(a, 2) == shot.resolve() and s.screen_path(a, 0) is None
     with pytest.raises(ValueError):
         s.add_review(a, "maybe", True)
+    # changing your call: the newest decision counts, the run is still reviewed once, and the old one is kept
+    s.add_review(a, "override", True, note="changed my mind")
+    row = s.queue(status="reviewed")[0][0]
+    assert row["review_decision"] == "override" and row["review_success"] == 1
+    assert s.summary()["reviewed"] == 1 and s.summary()["overridden"] == 1 and len(s.run(a)["reviews"]) == 2
     # front-page preview: a flagged "claimed done, but failed" run; live list: non-benchmark runs, newest first
     assert s.featured() == a
     assert [r["id"] for r in s.recent()] == [b, a]
@@ -146,3 +151,13 @@ def test_cli_judge_dry_run(tmp_path, capsys, monkeypatch):
     rc = cli.main(["judge", str(_generic(tmp_path)), "--dry-run", "--json"])
     out = capsys.readouterr().out
     assert rc == 0 and json.loads(out[out.index("["):])[0]["flag"] in api.FLAGS
+
+
+def test_page_is_rechecked_after_a_new_build(tmp_path):
+    # without this, a browser can keep showing an old build until a hard refresh
+    from agent_verdict.server import UI_DIST
+    if not (UI_DIST / "index.html").exists():
+        pytest.skip("frontend not built")
+    c = TestClient(create_app(Store(tmp_path / "db.sqlite")))
+    r = c.get("/")
+    assert r.status_code == 200 and r.headers.get("cache-control") == "no-cache"

@@ -52,6 +52,7 @@ export interface QueueItem {
   confidence: 'high' | 'medium' | 'low' | null
   needs_review: number
   review_decision: 'agree' | 'override' | null
+  review_success: number | null
 }
 
 export interface Step {
@@ -123,7 +124,7 @@ export const api = {
     get<{ total: number; items: QueueItem[] }>(`/api/queue?status=${status}&limit=${limit}`),
   run: (id: number) => get<Run>(`/api/runs/${id}`),
   featured: () => get<{ id: number | null; run: Run | null }>('/api/featured'),
-  live: () => get<{ items: LiveItem[]; judging_enabled: boolean; replay?: boolean }>('/api/live'),
+  live: () => get<{ items: LiveItem[]; judging_enabled: boolean; replay?: boolean; note?: string | null }>('/api/live'),
   screenUrl: (id: number, state: number) => `/api/runs/${id}/screens/${state}`,
   review: async (id: number, success: boolean, agreesWithJudge: boolean, note?: string) => {
     const r = await fetch(`/api/runs/${id}/review`, {
