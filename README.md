@@ -257,6 +257,7 @@ agent run ─► trace (goal, steps, screenshots) ─► Verdict v2 on Muse Embe
 ## Spending safeguards
 
 - Every Ember call is logged to `usage_log.jsonl` with its tokens, cost and stop reason. That file is the proof of usage. The whole project, including all evaluation and live runs, has cost about $2.38.
+- **Meta's Usage page shows $0.00 spend.** The hackathon's free credits paid for all of it, and that page counts only what is billed to a card. The token counts match our log: Meta's page shows 20.9M input and 1.1M output tokens for Nov 23–30, and `usage_log.jsonl` adds up to 20,909,976 and 1,143,220. What was used shows on the Billing page instead: $7.68 of the $10.00 in free credits remained on Nov 30, so about $2.32 was used. Our log's $2.38 is slightly higher because it counts cached input at the full price.
 - Before a request is sent, its worst-case cost is reserved. A request that would take total spend past **$7.00** is refused and never sent. Every script and server session also has its own smaller cap.
 - The judging endpoint in the app is off unless the server is started with `--allow-spend`.
 - `reasoning_effort` is always set explicitly, because Ember defaults to `max` and reasoning tokens are billed as output.
